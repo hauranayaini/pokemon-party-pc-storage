@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon Party & PC Storage — Struktur Data Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            pokeRed: '#DC2626',
+            pokeDarkRed: '#991B1B',
+            pokeBlue: '#2563EB',
+            pokeGreen: '#16A34A',
+            gbaCream: '#F8FAFC',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen antialiased selection:bg-red-200 selection:text-red-900">
+
+  <!-- Top Header Pokédex Bar -->
+  <header class="bg-gradient-to-r from-red-700 via-red-600 to-rose-600 text-white shadow-lg sticky top-0 z-30 border-b-4 border-slate-900">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Pokéball SVG -->
+        <div class="w-11 h-11 rounded-full bg-white p-0.5 shadow-inner flex items-center justify-center shrink-0 border-2 border-slate-900">
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <path d="M 5 50 A 45 45 0 0 1 95 50 Z" fill="#EF4444" />
+            <path d="M 5 50 A 45 45 0 0 0 95 50 Z" fill="#FFFFFF" />
+            <rect x="4" y="45" width="92" height="10" fill="#0F172A" />
+            <circle cx="50" cy="50" r="16" fill="#0F172A" />
+            <circle cx="50" cy="50" r="10" fill="#FFFFFF" />
+            <circle cx="50" cy="50" r="5" fill="#E2E8F0" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-lg sm:text-xl tracking-tight">POKÉMON PARTY & PC STORAGE</h1>
+            <span class="hidden sm:inline-block text-[11px] font-mono font-bold uppercase tracking-wider bg-slate-900/80 text-amber-300 px-2 py-0.5 rounded-full">FireRed / LeafGreen</span>
+          </div>
+          <p class="text-xs text-red-100">Simulasi Struktur Data: Doubly Linked List & Multi Linked List — Kelompok 10</p>
+        </div>
+      </div>
+
+      <!-- Global Action & Search Bar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative flex-1 sm:flex-initial">
+          <input
+            type="text"
+            id="globalSearchInput"
+            oninput="handleGlobalSearch()"
+            placeholder="Cari Nama / ID Pokémon..."
+            class="w-full sm:w-56 pl-9 pr-8 py-2 rounded-xl bg-white/95 text-slate-900 placeholder-slate-400 text-xs font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-300"
+          />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+          </svg>
+          <button
+            id="clearSearchBtn"
+            onclick="clearGlobalSearch()"
+            class="hidden absolute right-2 top-2 text-slate-400 hover:text-slate-700 text-xs font-bold px-1"
+            title="Hapus pencarian"
+          >✕</button>
+        </div>
+
+        <button
+          onclick="openCatchModal()"
+          class="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl shadow transition cursor-pointer"
+        >
+          <span>⚡</span>
+          <span>Tangkap Pokémon</span>
+        </button>
+
+        <button
+          onclick="toggleVisualizer()"
+          id="toggleVisBtn"
+          class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-slate-700 font-mono font-semibold text-xs px-3 py-2 rounded-xl shadow transition cursor-pointer"
+        >
+          <span>🔗</span>
+          <span id="toggleVisText">Sembunyikan Pointer</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+
+    <!-- Search Result Banner (Muncul saat pencarian aktif) -->
+    <section id="searchResultPanel" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-4 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-indigo-800 flex items-center gap-2">
+          <span>🔍 Hasil Pencarian Lintas Struktur (Party DLL & PC Storage MLL)</span>
+        </h2>
+        <button onclick="clearGlobalSearch()" class="text-xs text-indigo-600 hover:underline font-semibold">Tutup Pencarian</button>
+      </div>
+      <div id="searchResultList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+    </section>
+
+    <!-- GBA Dialogue / Status Log & Before-After State -->
+    <section class="bg-white rounded-2xl border-2 border-slate-800 shadow-md overflow-hidden">
+      <div class="bg-slate-800 text-white px-4 py-2 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-mono text-xs font-bold uppercase tracking-wider">GBA System Log & Riwayat Operasi</span>
+        </div>
+        <button onclick="resetInitialState()" class="text-[11px] font-mono text-slate-300 hover:text-white underline cursor-pointer">
+          Reset Data Awal
+        </button>
+      </div>
+      <div class="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- Main Dialogue Box -->
+        <div id="dialogueBox" class="lg:col-span-6 bg-slate-50 border-2 border-slate-300 rounded-xl p-3.5 font-mono text-xs sm:text-sm text-slate-800 min-h-[76px] flex flex-col justify-center">
+          <div class="flex items-start gap-2.5">
+            <span id="dialogueIcon" class="text-base shrink-0">💬</span>
+            <div>
+              <p id="dialogueTitle" class="font-bold text-slate-900">Sistem siap digunakan.</p>
+              <p id="dialogueDesc" class="text-slate-600 text-xs mt-0.5">Kelola Party (Doubly Linked List) atau PC Storage (Multi Linked List) menggunakan tombol aksi di bawah.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Before / After Pointer Chain Comparison -->
+        <div class="lg:col-span-6 bg-slate-900 text-slate-100 rounded-xl p-3.5 font-mono text-[11px] space-y-1.5 overflow-x-auto">
+          <div class="flex items-center justify-between text-slate-400 text-[10px] uppercase tracking-wider">
+            <span>Perubahan Rantai Party (Sebelum vs Sesudah)</span>
+            <span id="lastActionBadge" class="bg-slate-800 text-amber-300 px-2 py-0.5 rounded">INIT</span>
+          </div>
+          <div class="whitespace-nowrap">
+            <span class="text-slate-400">Sebelum: </span>
+            <span id="beforeChainText" class="text-slate-300">-</span>
+          </div>
+          <div class="whitespace-nowrap">
+            <span class="text-emerald-400 font-bold">Sesudah: </span>
+            <span id="afterChainText" class="text-emerald-300 font-semibold">NULL &lt;- [Charmander] &lt;-&gt; [Pidgey] &lt;-&gt; [Rattata] -&gt; NULL</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Workspace: Party (Left 5 cols) & PC Storage (Right 7 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN: PARTY (DOUBLY LINKED LIST) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Party Header -->
+        <div class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-extrabold text-base tracking-tight">POKÉMON PARTY</h2>
+                <span id="partyCountBadge" class="bg-white/20 backdrop-blur px-2.5 py-0.5 rounded-full font-mono text-xs font-bold">3 / 6</span>
+              </div>
+              <p class="text-emerald-100 text-[11px] mt-0.5">Struktur: Doubly Linked List (DLL)</p>
+            </div>
+            <!-- Traversal Direction Toggle -->
+            <button
+              onclick="togglePartyDirection()"
+              id="directionToggleBtn"
+              class="bg-emerald-950/40 hover:bg-emerald-950/60 border border-emerald-300/40 text-white text-[11px] font-mono px-2.5 py-1.5 rounded-xl transition cursor-pointer"
+              title="Ubah arah penelusuran Doubly Linked List"
+            >
+              Arah: Depan ➔ Belakang
+            </button>
+          </div>
+
+          <!-- Quick Party Action Bar -->
+          <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-emerald-500/40">
+            <button
+              onclick="healAllParty()"
+              class="bg-white text-emerald-800 hover:bg-emerald-50 font-bold text-[11px] py-2 px-2 rounded-xl shadow-sm transition flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <span>🏥</span>
+              <span>Heal All</span>
+            </button>
+            <button
+              onclick="simulateBattleDamage()"
+              class="bg-emerald-800/70 hover:bg-emerald-800 text-white font-semibold text-[11px] py-2 px-2 rounded-xl border border-emerald-400/30 transition flex items-center justify-center gap-1 cursor-pointer"
+              title="Simulasikan damage battle agar fitur Heal bisa diuji"
+            >
+              <span>⚔️</span>
+              <span>Uji Damage</span>
+            </button>
+            <button
+              onclick="openSwapModal()"
+              class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[11px] py-2 px-2 rounded-xl shadow-sm transition flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <span>⇄</span>
+              <span>Tukar Posisi</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Party Slots Container -->
+        <div id="partyListContainer" class="p-4 space-y-2.5 bg-slate-50/70">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: PC STORAGE (MULTI LINKED LIST) -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- PC Storage Header -->
+        <div class="bg-gradient-to-r from-blue-700 to-indigo-700 text-white p-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-extrabold text-base tracking-tight">BILL'S PC STORAGE</h2>
+                <span id="totalBoxesBadge" class="bg-white/20 px-2.5 py-0.5 rounded-full font-mono text-xs font-bold">3 Box</span>
+              </div>
+              <p class="text-blue-100 text-[11px] mt-0.5">Struktur: Multi Linked List (Parent: Box ➔ Child: Pokémon)</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                onclick="openAddBoxModal()"
+                class="bg-white text-blue-800 hover:bg-blue-50 font-bold text-xs px-3 py-1.5 rounded-xl shadow-sm transition cursor-pointer"
+              >
+                + Tambah Box
+              </button>
+              <button
+                onclick="deleteCurrentEmptyBox()"
+                id="deleteBoxBtn"
+                class="bg-rose-500/90 hover:bg-rose-500 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow-sm transition cursor-pointer"
+                title="Hapus Box yang sedang dipilih jika kosong"
+              >
+                🗑 Hapus Box Kosong
+              </button>
+            </div>
+          </div>
+
+          <!-- Box Selector Tabs -->
+          <div id="boxTabsContainer" class="flex items-center gap-2 mt-3 pt-3 border-t border-blue-500/40 overflow-x-auto pb-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Active Box Content -->
+        <div class="p-4">
+          <div id="activeBoxHeader" class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div id="activeBoxGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-h-[260px] content-start">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- DATA STRUCTURE VISUALIZER PANEL (DLL & MLL LIVE DIAGRAMS) -->
+    <section id="visualizerSection" class="bg-slate-900 text-slate-100 rounded-2xl border-2 border-slate-800 shadow-lg overflow-hidden">
+      <div class="bg-slate-950 px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-emerald-400 font-mono font-bold text-sm">⚡ LIVE DATA STRUCTURE VISUALIZER</span>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">| Observasi Pointer & Node secara Real-Time</span>
+        </div>
+        <div class="flex items-center gap-3 text-[11px] font-mono">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Party (DLL)</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-blue-500 inline-block"></span> Box Parent (MLL)</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-400 inline-block"></span> Pokémon Child</span>
+        </div>
+      </div>
+
+      <div class="p-4 space-y-6">
+        <!-- 1. Doubly Linked List Visualizer -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-emerald-400">
+              1. Party — Doubly Linked List (first, last, prev ⇄ next)
+            </h3>
+            <span id="dllStatsText" class="font-mono text-[11px] text-slate-400">jumlahParty = 3 / 6</span>
+          </div>
+          <div id="dllDiagramContainer" class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 overflow-x-auto">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- 2. Multi Linked List Visualizer -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-blue-400">
+              2. PC Storage — Multi Linked List (ListBox ➔ elmBox ➔ firstPokemon)
+            </h3>
+            <span id="mllStatsText" class="font-mono text-[11px] text-slate-400">Total Box = 3</span>
+          </div>
+          <div id="mllDiagramContainer" class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 overflow-x-auto">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal 1: Deposit Pokémon ke Box -->
+  <div id="depositModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border-2 border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-blue-700 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="font-bold text-sm">📥 Simpan Pokémon ke Box (Deposit)</h3>
+        <button onclick="closeModal('depositModal')" class="text-white/80 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-4">
+        <p id="depositPokemonInfo" class="text-xs bg-slate-100 p-3 rounded-xl border border-slate-200 font-medium text-slate-700"></p>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Box Tujuan:</label>
+          <select id="depositTargetBoxSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal('depositModal')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Batal</button>
+          <button onclick="confirmDeposit()" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow cursor-pointer">Simpan ke Box</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Tukar Posisi Party -->
+  <div id="swapModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border-2 border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-amber-500 text-slate-950 px-4 py-3 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">⇄ Tukar Posisi Pokémon di Party</h3>
+        <button onclick="closeModal('swapModal')" class="text-slate-900/70 hover:text-slate-950 font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-4">
+        <p class="text-xs text-slate-600">Menukar dua node pada Doubly Linked List tanpa menyalin ulang seluruh array. Slot 1 akan menjadi <strong>Lead Pokémon</strong>.</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Slot Pertama:</label>
+            <select id="swapSlot1Select" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Slot Kedua:</label>
+            <select id="swapSlot2Select" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold"></select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal('swapModal')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Batal</button>
+          <button onclick="confirmSwap()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow cursor-pointer">Tukar Sekarang</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Tangkap Pokémon Baru -->
+  <div id="catchModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border-2 border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-red-600 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">⚡ Tangkap Pokémon Liar</h3>
+        <button onclick="closeModal('catchModal')" class="text-white/80 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+          <span class="text-[11px] text-amber-900 font-medium">Ingin cepat uji kapasitas penuh?</span>
+          <button type="button" onclick="fillRandomWildPokemon()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[11px] px-2.5 py-1 rounded-lg shadow-xs cursor-pointer">
+            🎲 Acak Pokémon Liar
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ID Pokémon (Unik):</label>
+            <input type="number" id="catchIdInput" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tipe Elemen:</label>
+            <select id="catchTypeInput" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold">
+              <option value="Electric">Electric</option>
+              <option value="Water">Water</option>
+              <option value="Grass">Grass</option>
+              <option value="Fire">Fire</option>
+              <option value="Normal">Normal</option>
+              <option value="Flying">Flying</option>
+              <option value="Poison">Poison</option>
+              <option value="Bug">Bug</option>
+              <option value="Rock">Rock</option>
+              <option value="Psychic">Psychic</option>
+              <option value="Fighting">Fighting</option>
+              <option value="Ghost">Ghost</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Spesies:</label>
+          <input type="text" id="catchNameInput" placeholder="Contoh: Pikachu" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Level:</label>
+            <input type="number" id="catchLevelInput" value="5" min="1" max="100" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">HP Maksimum:</label>
+            <input type="number" id="catchHpInput" value="24" min="10" max="999" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono" />
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-200">
+          Aturan: Masuk ke <strong>Party</strong> jika slot &lt; 6. Jika Party penuh (6/6), otomatis dikirim ke <strong>Box pertama</strong> yang belum penuh.
+        </p>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal('catchModal')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Batal</button>
+          <button onclick="confirmCatchPokemon()" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow cursor-pointer">Lempar Pokéball!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Tambah Box Baru -->
+  <div id="addBoxModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full border-2 border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-indigo-700 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="font-bold text-sm">📦 Tambah Box Baru ke PC Storage</h3>
+        <button onclick="closeModal('addBoxModal')" class="text-white/80 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ID Box (Unik):</label>
+          <input type="number" id="newBoxIdInput" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Box:</label>
+          <input type="text" id="newBoxNameInput" placeholder="Contoh: Box 4" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Kapasitas Slot:</label>
+          <input type="number" id="newBoxCapInput" value="5" min="1" max="30" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal('addBoxModal')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Batal</button>
+          <button onclick="confirmAddBox()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow cursor-pointer">Buat Box</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Konfirmasi Release (Melepas Pokémon) -->
+  <div id="releaseModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full border-2 border-slate-800 shadow-2xl overflow-hidden">
+      <div class="bg-rose-600 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="font-bold text-sm">⚠️ Konfirmasi Lepas Pokémon (Release)</h3>
+        <button onclick="closeModal('releaseModal')" class="text-white/80 hover:text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 space-y-4">
+        <p id="releaseConfirmText" class="text-xs text-slate-700 leading-relaxed"></p>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal('releaseModal')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Batal</button>
+          <button onclick="executeRelease()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow cursor-pointer">Ya, Lepaskan Permanen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. REPRESENTASI STRUKTUR DATA (SESUAI LAPORAN BAB III)
+    // =========================================================================
+
+    // Node Doubly Linked List (elmParty)
+    class ElmParty {
+      constructor(pokemon) {
+        this.info = { ...pokemon };
+        this.next = null;
+        this.prev = null;
+      }
+    }
+
+    // ListParty (Doubly Linked List dengan kapasitas maksimal 6)
+    class ListParty {
+      constructor() {
+        this.first = null;
+        this.last = null;
+        this.jumlahParty = 0;
+        this.maxCapacity = 6;
+      }
+
+      insertLast(pokemon) {
+        if (this.jumlahParty >= this.maxCapacity) return false;
+        const node = new ElmParty(pokemon);
+        if (this.first === null) {
+          this.first = node;
+          this.last = node;
+        } else {
+          this.last.next = node;
+          node.prev = this.last;
+          this.last = node;
+        }
+        this.jumlahParty++;
+        return true;
+      }
+
+      findBySlot(slot) {
+        if (slot < 1 || slot > this.jumlahParty) return null;
+        let curr = this.first;
+        let idx = 1;
+        while (curr !== null && idx < slot) {
+          curr = curr.next;
+          idx++;
+        }
+        return curr;
+      }
+
+      findByID(id) {
+        let curr = this.first;
+        while (curr !== null) {
+          if (curr.info.idPokemon === id) return curr;
+          curr = curr.next;
+        }
+        return null;
+      }
+
+      deleteNode(node) {
+        if (!node || !this.first) return;
+        if (node === this.first && node === this.last) {
+          this.first = null;
+          this.last = null;
+        } else if (node === this.first) {
+          this.first = this.first.next;
+          this.first.prev = null;
+        } else if (node === this.last) {
+          this.last = this.last.prev;
+          this.last.next = null;
+        } else {
+          node.prev.next = node.next;
+          node.next.prev = node.prev;
+        }
+        node.next = null;
+        node.prev = null;
+        this.jumlahParty--;
+      }
+
+      toArrayForward() {
+        const arr = [];
+        let curr = this.first;
+        let slot = 1;
+        while (curr !== null) {
+          arr.push({ slot, node: curr, info: curr.info });
+          curr = curr.next;
+          slot++;
+        }
+        return arr;
+      }
+
+      toArrayBackward() {
+        const arr = [];
+        let curr = this.last;
+        let slot = this.jumlahParty;
+        while (curr !== null) {
+          arr.push({ slot, node: curr, info: curr.info });
+          curr = curr.prev;
+          slot--;
+        }
+        return arr;
+      }
+
+      getChainString() {
+        if (!this.first) return 'NULL';
+        const names = this.toArrayForward().map(item => `[${item.info.namaPokemon}]`);
+        return `NULL <- ${names.join(' <-> ')} -> NULL`;
+      }
+    }
+
+    // Child Node Multi Linked List (elmPokemon)
+    class ElmPokemon {
+      constructor(pokemon) {
+        this.info = { ...pokemon };
+        this.next = null;
+      }
+    }
+
+    // Parent Node Multi Linked List (elmBox)
+    class ElmBox {
+      constructor(idBox, namaBox, kapasitas) {
+        this.idBox = idBox;
+        this.namaBox = namaBox;
+        this.kapasitas = kapasitas;
+        this.jumlahIsi = 0;
+        this.firstPokemon = null;
+        this.next = null;
+      }
+
+      insertPokemon(pokemon) {
+        if (this.jumlahIsi >= this.kapasitas) return false;
+        const node = new ElmPokemon(pokemon);
+        if (this.firstPokemon === null) {
+          this.firstPokemon = node;
+        } else {
+          let curr = this.firstPokemon;
+          while (curr.next !== null) {
+            curr = curr.next;
+          }
+          curr.next = node;
+        }
+        this.jumlahIsi++;
+        return true;
+      }
+
+      deletePokemonByID(idPokemon) {
+        if (!this.firstPokemon) return null;
+        let curr = this.firstPokemon;
+        let prev = null;
+        while (curr !== null && curr.info.idPokemon !== idPokemon) {
+          prev = curr;
+          curr = curr.next;
+        }
+        if (!curr) return null;
+        if (prev === null) {
+          this.firstPokemon = curr.next;
+        } else {
+          prev.next = curr.next;
+        }
+        curr.next = null;
+        this.jumlahIsi--;
+        return curr.info;
+      }
+
+      getPokemonArray() {
+        const arr = [];
+        let curr = this.firstPokemon;
+        while (curr !== null) {
+          arr.push(curr.info);
+          curr = curr.next;
+        }
+        return arr;
+      }
+    }
+
+    // ListBox (Multi Linked List Parent List)
+    class ListBox {
+      constructor() {
+        this.first = null;
+      }
+
+      insertBox(idBox, namaBox, kapasitas) {
+        const newBox = new ElmBox(idBox, namaBox, kapasitas);
+        if (this.first === null) {
+          this.first = newBox;
+        } else {
+          let curr = this.first;
+          while (curr.next !== null) {
+            curr = curr.next;
+          }
+          curr.next = newBox;
+        }
+        return newBox;
+      }
+
+      findBox(idBox) {
+        let curr = this.first;
+        while (curr !== null) {
+          if (curr.idBox === idBox) return curr;
+          curr = curr.next;
+        }
+        return null;
+      }
+
+      deleteEmptyBox(idBox) {
+        let curr = this.first;
+        let prev = null;
+        while (curr !== null && curr.idBox !== idBox) {
+          prev = curr;
+          curr = curr.next;
+        }
+        if (!curr) return { ok: false, msg: 'Box tidak ditemukan.' };
+        if (curr.jumlahIsi > 0) return { ok: false, msg: `Gagal: ${curr.namaBox} masih berisi ${curr.jumlahIsi} Pokémon.` };
+        if (prev === null) {
+          this.first = curr.next;
+        } else {
+          prev.next = curr.next;
+        }
+        return { ok: true, box: curr };
+      }
+
+      findFirstAvailableBox() {
+        let curr = this.first;
+        while (curr !== null) {
+          if (curr.jumlahIsi < curr.kapasitas) return curr;
+          curr = curr.next;
+        }
+        return null;
+      }
+
+      toArray() {
+        const arr = [];
+        let curr = this.first;
+        while (curr !== null) {
+          arr.push(curr);
+          curr = curr.next;
+        }
+        return arr;
+      }
+    }
+
+    // =========================================================================
+    // 2. STATE APLIKASI & DATA AWAL (SESUAI LAPORAN BAB III)
+    // =========================================================================
+    let party = new ListParty();
+    let pcStorage = new ListBox();
+    let activeBoxId = 1;
+    let isBackwardView = false;
+    let isVisualizerVisible = true;
+    let pendingDepositSlot = null;
+    let pendingReleaseTarget = null;
+
+    const TYPE_STYLES = {
+      Fire: 'bg-orange-500 text-white border-orange-600',
+      Water: 'bg-sky-500 text-white border-sky-600',
+      Grass: 'bg-emerald-500 text-white border-emerald-600',
+      Electric: 'bg-amber-400 text-slate-950 border-amber-500',
+      Flying: 'bg-indigo-400 text-white border-indigo-500',
+      Normal: 'bg-stone-400 text-white border-stone-500',
+      Poison: 'bg-purple-600 text-white border-purple-700',
+      Bug: 'bg-lime-600 text-white border-lime-700',
+      Rock: 'bg-amber-800 text-white border-amber-900',
+      Psychic: 'bg-pink-500 text-white border-pink-600',
+      Fighting: 'bg-red-700 text-white border-red-800',
+      Ghost: 'bg-violet-800 text-white border-violet-900',
+    };
+
+    const WILD_POOL = [
+      { namaPokemon: 'Pikachu', tipe: 'Electric', level: 7, hpMax: 24 },
+      { namaPokemon: 'Bulbasaur', tipe: 'Grass', level: 8, hpMax: 28 },
+      { namaPokemon: 'Squirtle', tipe: 'Water', level: 8, hpMax: 27 },
+      { namaPokemon: 'Vulpix', tipe: 'Fire', level: 9, hpMax: 26 },
+      { namaPokemon: 'Oddish', tipe: 'Grass', level: 6, hpMax: 21 },
+      { namaPokemon: 'Abra', tipe: 'Psychic', level: 10, hpMax: 22 },
+      { namaPokemon: 'Machop', tipe: 'Fighting', level: 9, hpMax: 32 },
+      { namaPokemon: 'Gastly', tipe: 'Ghost', level: 11, hpMax: 24 },
+      { namaPokemon: 'Psyduck', tipe: 'Water', level: 8, hpMax: 26 },
+      { namaPokemon: 'Eevee', tipe: 'Normal', level: 10, hpMax: 29 },
+      { namaPokemon: 'Onix', tipe: 'Rock', level: 12, hpMax: 35 },
+      { namaPokemon: 'Butterfree', tipe: 'Bug', level: 10, hpMax: 30 },
+    ];
+
+    function initData() {
+      party = new ListParty();
+      pcStorage = new ListBox();
+
+      // 3 Box awal dengan kapasitas masing-masing 5 slot
+      const b1 = pcStorage.insertBox(1, 'Box 1', 5);
+      pcStorage.insertBox(2, 'Box 2', 5);
+      const b3 = pcStorage.insertBox(3, 'Box 3', 5);
+
+      // Party awal (3 Pokémon)
+      party.insertLast({ idPokemon: 1, namaPokemon: 'Charmander', tipe: 'Fire', level: 8, hpMax: 30, hpSekarang: 30, pingsan: false });
+      party.insertLast({ idPokemon: 2, namaPokemon: 'Pidgey', tipe: 'Flying', level: 5, hpMax: 22, hpSekarang: 22, pingsan: false });
+      party.insertLast({ idPokemon: 3, namaPokemon: 'Rattata', tipe: 'Normal', level: 3, hpMax: 18, hpSekarang: 18, pingsan: false });
+
+      // Isi Box PC awal
+      b1.insertPokemon({ idPokemon: 4, namaPokemon: 'Zubat', tipe: 'Poison', level: 6, hpMax: 20, hpSekarang: 20, pingsan: false });
+      b1.insertPokemon({ idPokemon: 5, namaPokemon: 'Caterpie', tipe: 'Bug', level: 4, hpMax: 16, hpSekarang: 16, pingsan: false });
+      b3.insertPokemon({ idPokemon: 6, namaPokemon: 'Geodude', tipe: 'Rock', level: 7, hpMax: 25, hpSekarang: 25, pingsan: false });
+
+      activeBoxId = 1;
+    }
+
+    function resetInitialState() {
+      const before = party.getChainString();
+      initData();
+      const after = party.getChainString();
+      logAction('success', 'RESET', 'Data awal berhasil dipulihkan.', 'Party kembali berisi 3 Pokémon dan PC Storage berisi 3 Box.', before, after);
+      renderAll();
+    }
+
+    // =========================================================================
+    // 3. HELPER VISUAL & LOG DIALOGUE
+    // =========================================================================
+    function getTypeBadge(tipe) {
+      const style = TYPE_STYLES[tipe] || 'bg-slate-600 text-white border-slate-700';
+      return `<span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${style}">${tipe}</span>`;
+    }
+
+    function getPokemonAvatar(nama, tipe) {
+      const colors = {
+        Fire: 'from-orange-400 to-red-600',
+        Water: 'from-sky-400 to-blue-600',
+        Grass: 'from-emerald-400 to-green-600',
+        Electric: 'from-yellow-300 to-amber-500 text-slate-900',
+        Flying: 'from-sky-300 to-indigo-500',
+        Normal: 'from-stone-300 to-stone-500',
+        Poison: 'from-fuchsia-500 to-purple-700',
+        Bug: 'from-lime-400 to-green-700',
+        Rock: 'from-amber-600 to-stone-800',
+        Psychic: 'from-pink-400 to-rose-600',
+        Fighting: 'from-red-500 to-rose-800',
+        Ghost: 'from-indigo-600 to-purple-950',
+      };
+      const grad = colors[tipe] || 'from-slate-400 to-slate-600';
+      const initials = nama.slice(0, 2).toUpperCase();
+      return `
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${grad} text-white font-extrabold text-xs flex items-center justify-center shadow-inner shrink-0 border border-black/10">
+          ${initials}
+        </div>
+      `;
+    }
+
+    function logAction(status, badge, title, desc, beforeChain, afterChain) {
+      const box = document.getElementById('dialogueBox');
+      const icon = document.getElementById('dialogueIcon');
+      const titleEl = document.getElementById('dialogueTitle');
+      const descEl = document.getElementById('dialogueDesc');
+      const badgeEl = document.getElementById('lastActionBadge');
+      const beforeEl = document.getElementById('beforeChainText');
+      const afterEl = document.getElementById('afterChainText');
+
+      box.className = 'lg:col-span-6 border-2 rounded-xl p-3.5 font-mono text-xs sm:text-sm min-h-[76px] flex flex-col justify-center transition-colors ';
+      if (status === 'error') {
+        box.className += 'bg-rose-50 border-rose-400 text-rose-950';
+        icon.textContent = '⛔';
+      } else if (status === 'warning') {
+        box.className += 'bg-amber-50 border-amber-400 text-amber-950';
+        icon.textContent = '⚠️';
+      } else {
+        box.className += 'bg-emerald-50/70 border-emerald-400 text-slate-900';
+        icon.textContent = '✅';
+      }
+
+      titleEl.textContent = title;
+      descEl.textContent = desc;
+      badgeEl.textContent = badge;
+      beforeEl.textContent = beforeChain;
+      afterEl.textContent = afterChain;
+    }
+
+    function isIdExistGlobal(id) {
+      if (party.findByID(id) !== null) return true;
+      for (const box of pcStorage.toArray()) {
+        if (box.getPokemonArray().some(p => p.idPokemon === id)) return true;
+      }
+      return false;
+    }
+
+    function getNextAvailableId() {
+      let id = 1;
+      while (isIdExistGlobal(id)) id++;
+      return id;
+    }
+
+    // =========================================================================
+    // 4. SUBPROGRAM MEKANIK GAME (PARTY & PC STORAGE)
+    // =========================================================================
+    function togglePartyDirection() {
+      isBackwardView = !isBackwardView;
+      const btn = document.getElementById('directionToggleBtn');
+      btn.textContent = isBackwardView ? 'Arah: Belakang ➔ Depan' : 'Arah: Depan ➔ Belakang';
+      renderParty();
+    }
+
+    function toggleVisualizer() {
+      isVisualizerVisible = !isVisualizerVisible;
+      const sec = document.getElementById('visualizerSection');
+      const txt = document.getElementById('toggleVisText');
+      if (isVisualizerVisible) {
+        sec.classList.remove('hidden');
+        txt.textContent = 'Sembunyikan Pointer';
+      } else {
+        sec.classList.add('hidden');
+        txt.textContent = 'Tampilkan Pointer';
+      }
+    }
+
+    // Tukar posisi dua node di Doubly Linked List (termasuk kasus bersebelahan)
+    function swapPartyNodes(slot1, slot2) {
+      const before = party.getChainString();
+      if (slot1 === slot2) {
+        logAction('warning', 'SWAP', 'Tidak ada perubahan.', 'Nomor slot yang dipilih sama.', before, before);
+        return;
+      }
+      if (slot1 > slot2) [slot1, slot2] = [slot2, slot1];
+
+      const A = party.findBySlot(slot1);
+      const B = party.findBySlot(slot2);
+      if (!A || !B) {
+        logAction('error', 'SWAP GAGAL', 'Tukar posisi gagal.', 'Nomor slot tidak valid.', before, before);
+        return;
+      }
+
+      if (A.next === B) {
+        // Kasus khusus: dua node bersebelahan
+        const prevA = A.prev;
+        const nextB = B.next;
+
+        if (prevA !== null) prevA.next = B; else party.first = B;
+        if (nextB !== null) nextB.prev = A; else party.last = A;
+
+        B.prev = prevA;
+        B.next = A;
+        A.prev = B;
+        A.next = nextB;
+      } else {
+        // Kasus umum: dua node terpisah
+        const prevA = A.prev;
+        const nextA = A.next;
+        const prevB = B.prev;
+        const nextB = B.next;
+
+        if (prevA !== null) prevA.next = B; else party.first = B;
+        if (nextA !== null) nextA.prev = B;
+        if (prevB !== null) prevB.next = A;
+        if (nextB !== null) nextB.prev = A; else party.last = A;
+
+        A.prev = prevB;
+        A.next = nextB;
+        B.prev = prevA;
+        B.next = nextA;
+      }
+
+      const after = party.getChainString();
+      logAction(
+        'success',
+        'TUKAR POSISI',
+        `Tukar posisi Slot ${slot1} dan Slot ${slot2} berhasil.`,
+        `Lead Pokémon sekarang: ${party.first.info.namaPokemon} (Slot 1).`,
+        before,
+        after
+      );
+      renderAll();
+    }
+
+    function openSwapModal() {
+      if (party.jumlahParty < 2) {
+        const current = party.getChainString();
+        logAction('warning', 'SWAP', 'Tidak dapat menukar posisi.', 'Party minimal harus berisi 2 Pokémon untuk ditukar.', current, current);
+        return;
+      }
+      const items = party.toArrayForward();
+      const s1 = document.getElementById('swapSlot1Select');
+      const s2 = document.getElementById('swapSlot2Select');
+      const optionsHtml = items.map(it => `<option value="${it.slot}">Slot ${it.slot} — ${it.info.namaPokemon} (Lv.${it.info.level})</option>`).join('');
+      s1.innerHTML = optionsHtml;
+      s2.innerHTML = optionsHtml;
+      s2.value = '2';
+      document.getElementById('swapModal').classList.remove('hidden');
+    }
+
+    function confirmSwap() {
+      const slot1 = parseInt(document.getElementById('swapSlot1Select').value, 10);
+      const slot2 = parseInt(document.getElementById('swapSlot2Select').value, 10);
+      closeModal('swapModal');
+      swapPartyNodes(slot1, slot2);
+    }
+
+    // Deposit Pokémon dari Party ke Box
+    function openDepositModal(slot) {
+      const before = party.getChainString();
+      const node = party.findBySlot(slot);
+      if (!node) return;
+
+      // Validasi aturan game: tidak boleh menyimpan Pokémon terakhir di Party
+      if (party.jumlahParty <= 1) {
+        logAction(
+          'error',
+          'DEPOSIT GAGAL',
+          `Deposit gagal: ${node.info.namaPokemon} adalah satu-satunya Pokémon di party.`,
+          'Pemain wajib membawa minimal 1 Pokémon di dalam Party.',
+          before,
+          before
+        );
+        return;
+      }
+
+      pendingDepositSlot = slot;
+      document.getElementById('depositPokemonInfo').innerHTML =
+        `Memindahkan <strong>${node.info.namaPokemon}</strong> (ID #${node.info.idPokemon}, Lv.${node.info.level}) dari <strong>Party Slot ${slot}</strong> ke PC Storage.`;
+
+      const select = document.getElementById('depositTargetBoxSelect');
+      const boxes = pcStorage.toArray();
+      if (boxes.length === 0) {
+        select.innerHTML = '<option value="">(Tidak ada Box tersedia)</option>';
+      } else {
+        select.innerHTML = boxes.map(b => {
+          const isFull = b.jumlahIsi >= b.kapasitas;
+          return `<option value="${b.idBox}">${b.namaBox} [${b.jumlahIsi}/${b.kapasitas}] ${isFull ? '— PENUH' : ''}</option>`;
+        }).join('');
+      }
+      document.getElementById('depositModal').classList.remove('hidden');
+    }
+
+    function confirmDeposit() {
+      const before = party.getChainString();
+      const targetBoxId = parseInt(document.getElementById('depositTargetBoxSelect').value, 10);
+      const node = party.findBySlot(pendingDepositSlot);
+      const box = pcStorage.findBox(targetBoxId);
+
+      closeModal('depositModal');
+      if (!node || !box) {
+        logAction('error', 'DEPOSIT GAGAL', 'Deposit gagal: Target Box tidak valid.', 'Silakan buat Box baru terlebih dahulu.', before, before);
+        return;
+      }
+      if (party.jumlahParty <= 1) {
+        logAction('error', 'DEPOSIT GAGAL', `Deposit gagal: ${node.info.namaPokemon} adalah satu-satunya Pokémon di party.`, 'Party tidak boleh kosong.', before, before);
+        return;
+      }
+      if (box.jumlahIsi >= box.kapasitas) {
+        logAction('error', 'DEPOSIT GAGAL', `Deposit gagal: ${box.namaBox} sudah penuh (${box.jumlahIsi}/${box.kapasitas}).`, 'Pilih Box lain atau tambah Box baru.', before, before);
+        return;
+      }
+
+      const pokeData = node.info;
+      party.deleteNode(node);
+      box.insertPokemon(pokeData);
+      activeBoxId = box.idBox;
+
+      const after = party.getChainString();
+      logAction(
+        'success',
+        'DEPOSIT',
+        `Deposit berhasil: ${pokeData.namaPokemon} dipindahkan ke ${box.namaBox}.`,
+        `Node dihapus dari DLL Party dan disisipkan ke child list ${box.namaBox} [${box.jumlahIsi}/${box.kapasitas}].`,
+        before,
+        after
+      );
+      renderAll();
+    }
+
+    // Withdraw Pokémon dari Box ke Party
+    function withdrawPokemon(boxId, idPokemon) {
+      const before = party.getChainString();
+      if (party.jumlahParty >= party.maxCapacity) {
+        logAction(
+          'error',
+          'WITHDRAW GAGAL',
+          'Withdraw gagal: party sudah penuh (6/6).',
+          'Simpan (deposit) salah satu Pokémon party ke Box terlebih dahulu.',
+          before,
+          before
+        );
+        return;
+      }
+
+      const box = pcStorage.findBox(boxId);
+      if (!box) return;
+
+      const pokeData = box.deletePokemonByID(idPokemon);
+      if (!pokeData) return;
+
+      party.insertLast(pokeData);
+      const after = party.getChainString();
+      logAction(
+        'success',
+        'WITHDRAW',
+        `Withdraw berhasil: ${pokeData.namaPokemon} masuk ke Party Slot ${party.jumlahParty}.`,
+        `Node dihapus dari child list ${box.namaBox} dan ditambahkan ke akhir DLL Party.`,
+        before,
+        after
+      );
+      renderAll();
+    }
+
+    // Tangkap Pokémon Baru
+    function openCatchModal() {
+      document.getElementById('catchIdInput').value = getNextAvailableId();
+      fillRandomWildPokemon(false);
+      document.getElementById('catchModal').classList.remove('hidden');
+    }
+
+    function fillRandomWildPokemon(updateId = true) {
+      if (updateId) {
+        document.getElementById('catchIdInput').value = getNextAvailableId();
+      }
+      const pick = WILD_POOL[Math.floor(Math.random() * WILD_POOL.length)];
+      document.getElementById('catchNameInput').value = pick.namaPokemon;
+      document.getElementById('catchTypeInput').value = pick.tipe;
+      document.getElementById('catchLevelInput').value = pick.level;
+      document.getElementById('catchHpInput').value = pick.hpMax;
+    }
+
+    function confirmCatchPokemon() {
+      const before = party.getChainString();
+      const id = parseInt(document.getElementById('catchIdInput').value, 10);
+      const nama = document.getElementById('catchNameInput').value.trim();
+      const tipe = document.getElementById('catchTypeInput').value;
+      const level = parseInt(document.getElementById('catchLevelInput').value, 10) || 5;
+      const hpMax = parseInt(document.getElementById('catchHpInput').value, 10) || 20;
+
+      if (!id || id < 1 || !nama) {
+        logAction('error', 'TANGKAP GAGAL', 'Data Pokémon tidak valid.', 'Pastikan ID dan Nama spesies sudah diisi dengan benar.', before, before);
+        closeModal('catchModal');
+        return;
+      }
+      if (isIdExistGlobal(id)) {
+        logAction('error', 'TANGKAP GAGAL', `Penangkapan gagal: ID #${id} sudah digunakan.`, 'Setiap Pokémon di Party dan PC Storage wajib memiliki ID unik.', before, before);
+        closeModal('catchModal');
+        return;
+      }
+
+      const newPoke = {
+        idPokemon: id,
+        namaPokemon: nama,
+        tipe,
+        level,
+        hpMax,
+        hpSekarang: hpMax,
+        pingsan: false
+      };
+
+      closeModal('catchModal');
+
+      if (party.jumlahParty < party.maxCapacity) {
+        party.insertLast(newPoke);
+        const after = party.getChainString();
+        logAction(
+          'success',
+          'TANGKAP ➔ PARTY',
+          `Gotcha! ${nama} (ID #${id}) masuk ke Party Slot ${party.jumlahParty}.`,
+          `Party belum penuh (${party.jumlahParty}/6), sehingga node langsung ditambahkan ke akhir Doubly Linked List.`,
+          before,
+          after
+        );
+      } else {
+        const availableBox = pcStorage.findFirstAvailableBox();
+        if (availableBox) {
+          availableBox.insertPokemon(newPoke);
+          activeBoxId = availableBox.idBox;
+          const after = party.getChainString();
+          logAction(
+            'warning',
+            'TANGKAP ➔ PC BOX',
+            `Party penuh (6/6)! ${nama} otomatis dikirim ke ${availableBox.namaBox}.`,
+            `Disisipkan ke child list ${availableBox.namaBox} [${availableBox.jumlahIsi}/${availableBox.kapasitas}].`,
+            before,
+            after
+          );
+        } else {
+          logAction(
+            'error',
+            'PENUH TOTAL',
+            `Penangkapan ${nama} gagal: Party (6/6) dan seluruh Box PC Storage penuh!`,
+            'Lepas Pokémon atau tambahkan Box baru di PC Storage untuk menampung tangkapan baru.',
+            before,
+            before
+          );
+        }
+      }
+      renderAll();
+    }
+
+    // Level Up & Heal & Simulasi Damage
+    function levelUpPartyPokemon(slot) {
+      const before = party.getChainString();
+      const node = party.findBySlot(slot);
+      if (!node) return;
+      node.info.level += 1;
+      node.info.hpMax += 4;
+      node.info.hpSekarang = node.info.hpMax;
+      node.info.pingsan = false;
+      const after = party.getChainString();
+      logAction(
+        'success',
+        'LEVEL UP',
+        `${node.info.namaPokemon} naik ke Level ${node.info.level}!`,
+        `HP Maksimum meningkat +4 menjadi ${node.info.hpMax} dan HP dipulihkan penuh.`,
+        before,
+        after
+      );
+      renderAll();
+    }
+
+    function healAllParty() {
+      const before = party.getChainString();
+      let curr = party.first;
+      while (curr !== null) {
+        curr.info.hpSekarang = curr.info.hpMax;
+        curr.info.pingsan = false;
+        curr = curr.next;
+      }
+      logAction(
+        'success',
+        'POKÉMON CENTER',
+        'Seluruh Pokémon di Party telah dipulihkan HP-nya!',
+        'Semua atribut hpSekarang dikembalikan ke hpMax dan status pingsan = false.',
+        before,
+        before
+      );
+      renderAll();
+    }
+
+    function simulateBattleDamage() {
+      const before = party.getChainString();
+      let curr = party.first;
+      let idx = 0;
+      while (curr !== null) {
+        if (idx === 0) {
+          curr.info.hpSekarang = Math.max(1, Math.floor(curr.info.hpMax * 0.35));
+        } else if (idx === party.jumlahParty - 1 && party.jumlahParty > 1) {
+          curr.info.hpSekarang = 0;
+          curr.info.pingsan = true;
+        } else {
+          curr.info.hpSekarang = Math.max(1, Math.floor(curr.info.hpMax * 0.6));
+        }
+        curr = curr.next;
+        idx++;
+      }
+      logAction(
+        'warning',
+        'SIMULASI BATTLE',
+        'Simulasi damage battle diterapkan ke Party!',
+        'Klik tombol "Heal All" untuk memulihkan seluruh HP dan status pingsan Pokémon.',
+        before,
+        before
+      );
+      renderAll();
+    }
+
+    // Release Pokémon (Party atau Box)
+    function openReleaseModal(source, slotOrBoxId, idPokemon) {
+      const before = party.getChainString();
+      if (source === 'party') {
+        const node = party.findBySlot(slotOrBoxId);
+        if (!node) return;
+        if (party.jumlahParty <= 1) {
+          logAction(
+            'error',
+            'RELEASE GAGAL',
+            `Gagal melepas ${node.info.namaPokemon}: satu-satunya Pokémon di party.`,
+            'Pemain tidak dapat melepaskan Pokémon terakhir yang tersisa di party.',
+            before,
+            before
+          );
+          return;
+        }
+        pendingReleaseTarget = { source: 'party', slot: slotOrBoxId, nama: node.info.namaPokemon };
+        document.getElementById('releaseConfirmText').innerHTML =
+          `Apakah Anda yakin ingin melepaskan <strong>${node.info.namaPokemon}</strong> (ID #${node.info.idPokemon}) dari <strong>Party Slot ${slotOrBoxId}</strong>? Data akan dihapus secara permanen dari memori.`;
+      } else {
+        const box = pcStorage.findBox(slotOrBoxId);
+        if (!box) return;
+        const poke = box.getPokemonArray().find(p => p.idPokemon === idPokemon);
+        if (!poke) return;
+        pendingReleaseTarget = { source: 'box', boxId: slotOrBoxId, idPokemon, nama: poke.namaPokemon, boxName: box.namaBox };
+        document.getElementById('releaseConfirmText').innerHTML =
+          `Apakah Anda yakin ingin melepaskan <strong>${poke.namaPokemon}</strong> (ID #${poke.idPokemon}) dari <strong>${box.namaBox}</strong>? Data akan dihapus secara permanen.`;
+      }
+      document.getElementById('releaseModal').classList.remove('hidden');
+    }
+
+    function executeRelease() {
+      const before = party.getChainString();
+      closeModal('releaseModal');
+      if (!pendingReleaseTarget) return;
+
+      if (pendingReleaseTarget.source === 'party') {
+        const node = party.findBySlot(pendingReleaseTarget.slot);
+        if (node && party.jumlahParty > 1) {
+          const nama = node.info.namaPokemon;
+          party.deleteNode(node);
+          const after = party.getChainString();
+          logAction('warning', 'RELEASE PARTY', `${nama} telah dilepaskan ke alam liar.`, 'Node dihapus dan didealokasi dari Doubly Linked List Party.', before, after);
+        }
+      } else {
+        const box = pcStorage.findBox(pendingReleaseTarget.boxId);
+        if (box) {
+          const removed = box.deletePokemonByID(pendingReleaseTarget.idPokemon);
+          if (removed) {
+            const after = party.getChainString();
+            logAction('warning', 'RELEASE BOX', `${removed.namaPokemon} dilepaskan dari ${box.namaBox}.`, `Node dihapus dari child list ${box.namaBox}.`, before, after);
+          }
+        }
+      }
+      pendingReleaseTarget = null;
+      renderAll();
+    }
+
+    // Manajemen Box (Tambah Box & Hapus Box Kosong)
+    function openAddBoxModal() {
+      const boxes = pcStorage.toArray();
+      let nextId = 1;
+      while (pcStorage.findBox(nextId) !== null) nextId++;
+      document.getElementById('newBoxIdInput').value = nextId;
+      document.getElementById('newBoxNameInput').value = `Box ${nextId}`;
+      document.getElementById('newBoxCapInput').value = 5;
+      document.getElementById('addBoxModal').classList.remove('hidden');
+    }
+
+    function confirmAddBox() {
+      const before = party.getChainString();
+      const id = parseInt(document.getElementById('newBoxIdInput').value, 10);
+      const nama = document.getElementById('newBoxNameInput').value.trim() || `Box ${id}`;
+      const kap = parseInt(document.getElementById('newBoxCapInput').value, 10) || 5;
+
+      closeModal('addBoxModal');
+      if (!id || id < 1 || pcStorage.findBox(id) !== null) {
+        logAction('error', 'BOX GAGAL', `Gagal menambah Box: ID Box #${id} sudah digunakan.`, 'Gunakan ID Box yang unik.', before, before);
+        return;
+      }
+
+      pcStorage.insertBox(id, nama, Math.max(1, Math.min(30, kap)));
+      activeBoxId = id;
+      logAction('success', 'TAMBAH BOX', `${nama} (ID #${id}, kapasitas ${kap}) berhasil ditambahkan.`, 'Node parent baru disisipkan ke akhir Multi Linked List PC Storage.', before, before);
+      renderAll();
+    }
+
+    function deleteCurrentEmptyBox() {
+      const before = party.getChainString();
+      const res = pcStorage.deleteEmptyBox(activeBoxId);
+      if (!res.ok) {
+        logAction('error', 'HAPUS BOX GAGAL', res.msg, 'Hanya Box yang berstatus kosong (0 isi) yang boleh dihapus.', before, before);
+        return;
+      }
+      const remaining = pcStorage.toArray();
+      activeBoxId = remaining.length > 0 ? remaining[0].idBox : null;
+      logAction('success', 'HAPUS BOX', `${res.box.namaBox} (kosong) berhasil dihapus dari PC Storage.`, 'Node parent dihapus dari Multi Linked List.', before, before);
+      renderAll();
+    }
+
+    // Pencarian Global (Lintas Party & PC Storage)
+    function handleGlobalSearch() {
+      const query = document.getElementById('globalSearchInput').value.trim().toLowerCase();
+      const clearBtn = document.getElementById('clearSearchBtn');
+      const panel = document.getElementById('searchResultPanel');
+      const list = document.getElementById('searchResultList');
+
+      if (!query) {
+        clearBtn.classList.add('hidden');
+        panel.classList.add('hidden');
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      panel.classList.remove('hidden');
+
+      const matches = [];
+      // Cari di Party (DLL)
+      for (const item of party.toArrayForward()) {
+        const p = item.info;
+        if (p.namaPokemon.toLowerCase().includes(query) || String(p.idPokemon) === query) {
+          matches.push({ location: `Party — Slot ${item.slot}${item.slot === 1 ? ' (Lead)' : ''}`, badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300', pokemon: p });
+        }
+      }
+      // Cari di PC Storage (MLL)
+      for (const box of pcStorage.toArray()) {
+        for (const p of box.getPokemonArray()) {
+          if (p.namaPokemon.toLowerCase().includes(query) || String(p.idPokemon) === query) {
+            matches.push({ location: `PC Storage — ${box.namaBox} (ID:${box.idBox})`, badgeClass: 'bg-blue-100 text-blue-800 border-blue-300', pokemon: p, boxId: box.idBox });
+          }
+        }
+      }
+
+      if (matches.length === 0) {
+        list.innerHTML = `<div class="col-span-full text-xs text-slate-500 italic py-2">Tidak ditemukan Pokémon dengan nama atau ID "${query}" di Party maupun PC Storage.</div>`;
+        return;
+      }
+
+      list.innerHTML = matches.map(m => `
+        <div class="bg-white border border-indigo-200 rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-2xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${getPokemonAvatar(m.pokemon.namaPokemon, m.pokemon.tipe)}
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-[10px] font-bold text-slate-400">#${m.pokemon.idPokemon}</span>
+                <span class="font-bold text-xs text-slate-900 truncate">${m.pokemon.namaPokemon}</span>
+                <span class="text-[10px] font-mono font-semibold text-slate-500">Lv.${m.pokemon.level}</span>
+              </div>
+              <div class="mt-1">
+                <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md border ${m.badgeClass}">${m.location}</span>
+              </div>
+            </div>
+          </div>
+          ${m.boxId ? `<button onclick="jumpToBox(${m.boxId})" class="text-[11px] font-bold text-blue-600 hover:underline shrink-0 cursor-pointer">Buka Box ➔</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function jumpToBox(boxId) {
+      activeBoxId = boxId;
+      renderPCStorage();
+    }
+
+    function clearGlobalSearch() {
+      document.getElementById('globalSearchInput').value = '';
+      handleGlobalSearch();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. RENDERING UI & VISUALIZER DIAGRAM
+    // =========================================================================
+    function renderParty() {
+      const container = document.getElementById('partyListContainer');
+      document.getElementById('partyCountBadge').textContent = `${party.jumlahParty} / ${party.maxCapacity}`;
+
+      const items = isBackwardView ? party.toArrayBackward() : party.toArrayForward();
+      let html = items.map(({ slot, info }) => {
+        const hpPercent = Math.max(0, Math.min(100, Math.round((info.hpSekarang / info.hpMax) * 100)));
+        let hpColor = 'bg-emerald-500';
+        if (hpPercent === 0) hpColor = 'bg-slate-400';
+        else if (hpPercent <= 25) hpColor = 'bg-rose-500';
+        else if (hpPercent <= 55) hpColor = 'bg-amber-400';
+
+        const isLead = slot === 1;
+        return `
+          <div class="rounded-xl border-2 ${isLead ? 'border-emerald-500 bg-white shadow-sm' : 'border-slate-200 bg-white'} p-3 transition hover:border-slate-300">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${getPokemonAvatar(info.namaPokemon, info.tipe)}
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-mono text-[11px] font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-white">Slot ${slot}</span>
+                    ${isLead ? '<span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-300 text-slate-950">★ Lead</span>' : ''}
+                    ${info.pingsan ? '<span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-rose-600 text-white">FNT</span>' : ''}
+                    <span class="font-mono text-[11px] text-slate-400 font-bold">#${info.idPokemon}</span>
+                  </div>
+                  <div class="flex items-center gap-2 mt-1">
+                    <h3 class="font-extrabold text-sm text-slate-900 truncate">${info.namaPokemon}</h3>
+                    ${getTypeBadge(info.tipe)}
+                    <span class="font-mono text-xs font-bold text-slate-600">Lv.${info.level}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Up / Down Swap Buttons -->
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  onclick="swapPartyNodes(${slot}, ${slot - 1})"
+                  ${slot === 1 ? 'disabled' : ''}
+                  class="w-7 h-7 rounded-lg border border-slate-200 text-xs font-bold flex items-center justify-center ${slot === 1 ? 'text-slate-300 cursor-not-allowed' : 'text-slate-700 hover:bg-slate-100 cursor-pointer'}"
+                  title="Naikkan urutan slot"
+                >▲</button>
+                <button
+                  onclick="swapPartyNodes(${slot}, ${slot + 1})"
+                  ${slot === party.jumlahParty ? 'disabled' : ''}
+                  class="w-7 h-7 rounded-lg border border-slate-200 text-xs font-bold flex items-center justify-center ${slot === party.jumlahParty ? 'text-slate-300 cursor-not-allowed' : 'text-slate-700 hover:bg-slate-100 cursor-pointer'}"
+                  title="Turunkan urutan slot"
+                >▼</button>
+              </div>
+            </div>
+
+            <!-- HP Bar -->
+            <div class="mt-2.5">
+              <div class="flex items-center justify-between text-[11px] font-mono mb-1">
+                <span class="font-bold text-slate-500">HP</span>
+                <span class="font-bold ${info.pingsan ? 'text-rose-600' : 'text-slate-700'}">${info.hpSekarang} / ${info.hpMax}</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full ${hpColor} transition-all duration-300" style="width: ${hpPercent}%"></div>
+              </div>
+            </div>
+
+            <!-- Card Action Buttons -->
+            <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5">
+              <button
+                onclick="levelUpPartyPokemon(${slot})"
+                class="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition cursor-pointer"
+              >+1 Level</button>
+
+              <div class="flex items-center gap-1.5">
+                <button
+                  onclick="openDepositModal(${slot})"
+                  class="text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                >📥 Deposit</button>
+                <button
+                  onclick="openReleaseModal('party', ${slot}, ${info.idPokemon})"
+                  class="text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg transition cursor-pointer"
+                >Lepas</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Empty slots placeholder up to 6
+      const emptyCount = party.maxCapacity - party.jumlahParty;
+      for (let i = 0; i < emptyCount; i++) {
+        const emptySlotNum = party.jumlahParty + i + 1;
+        html += `
+          <div class="rounded-xl border-2 border-dashed border-slate-200 bg-slate-100/50 p-3 flex items-center justify-between text-slate-400">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl border border-dashed border-slate-300 flex items-center justify-center font-mono text-xs">—</div>
+              <span class="text-xs font-medium">Slot ${emptySlotNum} Kosong</span>
+            </div>
+            <span class="font-mono text-[10px]">NULL</span>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function renderPCStorage() {
+      const boxes = pcStorage.toArray();
+      document.getElementById('totalBoxesBadge').textContent = `${boxes.length} Box`;
+
+      const tabsContainer = document.getElementById('boxTabsContainer');
+      const headerContainer = document.getElementById('activeBoxHeader');
+      const gridContainer = document.getElementById('activeBoxGrid');
+
+      if (boxes.length === 0) {
+        tabsContainer.innerHTML = '<span class="text-xs text-blue-200 italic">Tidak ada Box di PC Storage.</span>';
+        headerContainer.innerHTML = '<span class="text-xs font-bold text-slate-500">PC Storage Kosong</span>';
+        gridContainer.innerHTML = '<div class="col-span-full text-center py-12 text-xs text-slate-400">Klik "+ Tambah Box" untuk membuat wadah penyimpanan baru.</div>';
+        return;
+      }
+
+      if (!pcStorage.findBox(activeBoxId)) {
+        activeBoxId = boxes[0].idBox;
+      }
+
+      // Render Box Tabs
+      tabsContainer.innerHTML = boxes.map(b => {
+        const isActive = b.idBox === activeBoxId;
+        return `
+          <button
+            onclick="selectBoxTab(${b.idBox})"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 cursor-pointer ${
+              isActive
+                ? 'bg-white text-blue-800 shadow-sm'
+                : 'bg-blue-800/50 text-blue-100 hover:bg-blue-800'
+            }"
+          >
+            <span>📦 ${b.namaBox}</span>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded-md ${
+              isActive ? 'bg-blue-100 text-blue-800' : 'bg-blue-950/50 text-blue-200'
+            }">${b.jumlahIsi}/${b.kapasitas}</span>
+          </button>
+        `;
+      }).join('');
+
+      const activeBox = pcStorage.findBox(activeBoxId);
+      const pokes = activeBox.getPokemonArray();
+
+      headerContainer.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="font-extrabold text-sm text-slate-900">${activeBox.namaBox}</span>
+          <span class="font-mono text-xs text-slate-400">(ID: ${activeBox.idBox})</span>
+          <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-full ${
+            activeBox.jumlahIsi >= activeBox.kapasitas
+              ? 'bg-rose-100 text-rose-700'
+              : 'bg-blue-100 text-blue-800'
+          }">Kapasitas: ${activeBox.jumlahIsi} / ${activeBox.kapasitas}</span>
+        </div>
+        <span class="font-mono text-[11px] text-slate-400">firstPokemon ➔ ${pokes.length > 0 ? pokes[0].namaPokemon : 'NULL'}</span>
+      `;
+
+      let cardsHtml = pokes.map(p => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white p-3 transition shadow-2xs flex flex-col justify-between">
+          <div class="flex items-start gap-2.5">
+            ${getPokemonAvatar(p.namaPokemon, p.tipe)}
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[11px] font-bold text-slate-400">#${p.idPokemon}</span>
+                <span class="font-mono text-xs font-bold text-slate-700">Lv.${p.level}</span>
+              </div>
+              <h4 class="font-extrabold text-sm text-slate-900 truncate">${p.namaPokemon}</h4>
+              <div class="flex items-center gap-2 mt-1">
+                ${getTypeBadge(p.tipe)}
+                <span class="font-mono text-[11px] text-slate-500">HP ${p.hpSekarang}/${p.hpMax}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 pt-2 border-t border-slate-200/80 flex items-center justify-between gap-2">
+            <button
+              onclick="withdrawPokemon(${activeBox.idBox}, ${p.idPokemon})"
+              class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] py-1.5 px-2.5 rounded-lg shadow-2xs transition cursor-pointer"
+            >📤 Withdraw ke Party</button>
+            <button
+              onclick="openReleaseModal('box', ${activeBox.idBox}, ${p.idPokemon})"
+              class="bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] py-1.5 px-2.5 rounded-lg transition cursor-pointer"
+            >Lepas</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Empty Box Slots
+      const emptySlots = activeBox.kapasitas - activeBox.jumlahIsi;
+      for (let i = 0; i < emptySlots; i++) {
+        cardsHtml += `
+          <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/40 p-3 flex items-center justify-center text-slate-400 min-h-[106px]">
+            <span class="font-mono text-xs">Slot Box Kosong</span>
+          </div>
+        `;
+      }
+
+      gridContainer.innerHTML = cardsHtml;
+    }
+
+    function selectBoxTab(idBox) {
+      activeBoxId = idBox;
+      renderPCStorage();
+    }
+
+    function renderVisualizer() {
+      // 1. Render DLL Diagram
+      const dllContainer = document.getElementById('dllDiagramContainer');
+      document.getElementById('dllStatsText').textContent = `jumlahParty = ${party.jumlahParty} / ${party.maxCapacity}`;
+
+      const partyItems = party.toArrayForward();
+      if (partyItems.length === 0) {
+        dllContainer.innerHTML = '<div class="font-mono text-xs text-slate-400">first = NULL | last = NULL</div>';
+      } else {
+        const nodesHtml = partyItems.map((item, idx) => {
+          const isFirst = idx === 0;
+          const isLast = idx === partyItems.length - 1;
+          return `
+            <div class="flex items-center shrink-0">
+              <div class="relative flex flex-col items-center">
+                <div class="flex gap-1 mb-1 h-4">
+                  ${isFirst ? '<span class="text-[9px] font-mono font-bold bg-amber-400 text-slate-950 px-1.5 rounded">first</span>' : ''}
+                  ${isLast ? '<span class="text-[9px] font-mono font-bold bg-cyan-400 text-slate-950 px-1.5 rounded">last</span>' : ''}
+                </div>
+                <div class="border-2 ${isFirst ? 'border-emerald-400 bg-emerald-950/60' : 'border-emerald-600/70 bg-slate-900'} rounded-xl px-3 py-2 text-center min-w-[126px]">
+                  <div class="font-mono text-[10px] text-emerald-300">Slot ${item.slot} • ID #${item.info.idPokemon}</div>
+                  <div class="font-bold text-xs text-white mt-0.5">${item.info.namaPokemon}</div>
+                  <div class="font-mono text-[10px] text-slate-400 mt-0.5">Lv.${item.info.level} | ${item.info.tipe}</div>
+                </div>
+              </div>
+              ${!isLast ? '<div class="px-2 font-mono text-emerald-400 font-bold text-sm mt-4">⇄</div>' : ''}
+            </div>
+          `;
+        }).join('');
+
+        dllContainer.innerHTML = `
+          <div class="flex items-center min-w-max py-1">
+            <span class="font-mono text-xs text-slate-500 font-bold mr-2 mt-4">NULL ◄─</span>
+            ${nodesHtml}
+            <span class="font-mono text-xs text-slate-500 font-bold ml-2 mt-4">─► NULL</span>
+          </div>
+        `;
+      }
+
+      // 2. Render MLL Diagram
+      const mllContainer = document.getElementById('mllDiagramContainer');
+      const boxes = pcStorage.toArray();
+      document.getElementById('mllStatsText').textContent = `Total Parent Box = ${boxes.length}`;
+
+      if (boxes.length === 0) {
+        mllContainer.innerHTML = '<div class="font-mono text-xs text-slate-400">ListBox.first = NULL</div>';
+      } else {
+        mllContainer.innerHTML = `
+          <div class="flex items-start gap-6 min-w-max py-1">
+            ${boxes.map((box, bIdx) => {
+              const children = box.getPokemonArray();
+              return `
+                <div class="flex items-start">
+                  <div class="flex flex-col items-center">
+                    <!-- Parent Node (Box) -->
+                    <div class="border-2 ${box.idBox === activeBoxId ? 'border-blue-400 bg-blue-950/70' : 'border-blue-700/70 bg-slate-900'} rounded-xl px-3.5 py-2 min-w-[155px] text-center">
+                      <div class="font-mono text-[10px] text-blue-300">elmBox (ID:${box.idBox})</div>
+                      <div class="font-bold text-xs text-white">${box.namaBox} [${box.jumlahIsi}/${box.kapasitas}]</div>
+                    </div>
+
+                    <!-- Down Arrow to Child List -->
+                    <div class="font-mono text-[11px] text-indigo-400 my-1">│ firstPokemon<br/>▼</div>
+
+                    <!-- Child Linked List -->
+                    <div class="flex flex-col items-center space-y-1.5">
+                      ${
+                        children.length === 0
+                          ? '<span class="font-mono text-[11px] text-slate-500 border border-dashed border-slate-700 px-3 py-1 rounded-lg">NULL (kosong)</span>'
+                          : children.map((c, cIdx) => `
+                              <div class="flex flex-col items-center">
+                                <div class="border border-indigo-400/60 bg-indigo-950/50 rounded-lg px-3 py-1.5 min-w-[145px] text-center">
+                                  <div class="font-mono text-[10px] text-indigo-300">#${c.idPokemon} • Lv.${c.level}</div>
+                                  <div class="font-bold text-xs text-slate-100">${c.namaPokemon}</div>
+                                </div>
+                                ${cIdx < children.length - 1 ? '<span class="font-mono text-[10px] text-indigo-400 leading-none my-0.5">▼ next</span>' : '<span class="font-mono text-[10px] text-slate-500 mt-1">▼ NULL</span>'}
+                              </div>
+                            `).join('')
+                      }
+                    </div>
+                  </div>
+                  ${bIdx < boxes.length - 1 ? '<div class="font-mono text-blue-400 font-bold text-xs px-3 mt-4">──next──►</div>' : '<div class="font-mono text-slate-500 font-bold text-xs pl-2 mt-4">─► NULL</div>'}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function renderAll() {
+      renderParty();
+      renderPCStorage();
+      renderVisualizer();
+      if (document.getElementById('globalSearchInput').value.trim()) {
+        handleGlobalSearch();
+      }
+    }
+
+    // Boot aplikasi saat halaman dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      initData();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
